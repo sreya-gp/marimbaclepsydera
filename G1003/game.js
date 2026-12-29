@@ -6,10 +6,10 @@
 
   const startBtn = document.getElementById("start-btn");
   const overlay = document.getElementById("overlay");
+  const goalEl = document.getElementById("goal-val");
   const scoreEl = document.getElementById("score-val");
-  const comboEl = document.getElementById("combo-val");
+  const timeEl = document.getElementById("time-val");
   const tideEl = document.getElementById("tide-val");
-  const sealsEl = document.getElementById("seals-val");
   const statusEl = document.getElementById("status-msg");
 
   const W = canvas.width;
@@ -76,6 +76,9 @@
   const state = {
     running: false,
     gameOver: false,
+    completed: false,
+    goalTarget: 2,
+    goalProgress: 0,
     score: 0,
     combo: 1,
     seals: 3,
@@ -131,6 +134,8 @@
   function resetGame() {
     state.running = true;
     state.gameOver = false;
+    state.completed = false;
+    state.goalProgress = 0;
     state.score = 0;
     state.combo = 1;
     state.seals = 3;
@@ -159,8 +164,10 @@
   }
 
   function updateHUD() {
+    if (state.completed || state.gameOver) return;
+    if (goalEl) goalEl.textContent = `${state.goalProgress} / ${state.goalTarget}`;
     scoreEl.textContent = String(state.score);
-    comboEl.textContent = `x${state.combo}`;
+    if (timeEl) timeEl.textContent = `${state.time.toFixed(1)}s`;
     if (state.tideDir > 0) {
       tideEl.textContent = "FLOOD ▲";
       tideEl.className = "hud-value tide-flood";
@@ -168,11 +175,6 @@
       tideEl.textContent = "EBB ▼";
       tideEl.className = "hud-value tide-ebb";
     }
-    const diamonds = [];
-    for (let i = 0; i < 3; i++) {
-      diamonds.push(i < state.seals ? "◆" : "◇");
-    }
-    sealsEl.textContent = diamonds.join(" ");
   }
 
   function spawnRipple(x, y, color) {
@@ -257,8 +259,15 @@
       const gained = matchedCount * 100 * state.combo;
       state.score += gained;
       state.combo = Math.min(8, state.combo + matchedCount);
+      state.goalProgress = Math.min(state.goalTarget, state.goalProgress + matchedCount);
       playResonateChord(matchedCount);
       setStatus(`RESONANCE! +${gained} pts (${matchedCount} vessel${matchedCount > 1 ? "s" : ""} matched).`);
+      updateHUD();
+      if (state.goalProgress >= state.goalTarget) {
+        state.completed = true;
+        state.running = false;
+        setStatus(`LEVEL 1 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
+      }
     } else {
       state.combo = 1;
       setStatus("No vessels within target ring yet. Adjust gates to match!");
@@ -278,9 +287,10 @@
   }
 
   function update(dt) {
-    if (!state.running || state.gameOver) return;
+    if (!state.running || state.gameOver || state.completed) return;
 
     state.time += dt;
+    if (timeEl) timeEl.textContent = `${state.time.toFixed(1)}s`;
 
     // Tide oscillation between FLOOD (+1) and EBB (-1)
     state.tidePhase += dt * 0.45;
