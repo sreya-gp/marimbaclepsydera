@@ -13,16 +13,34 @@
   const timeEl = document.getElementById("time-val");
   const tideEl = document.getElementById("tide-val");
   const statusEl = document.getElementById("status-msg");
+  const muteBtn = document.getElementById("mute-btn");
+  const volSlider = document.getElementById("vol-slider");
+  const contrastBtn = document.getElementById("contrast-btn");
 
   const W = canvas.width;
   const H = canvas.height;
 
-  // Web Audio API synthesizer for mallet-pitch chimes & dampened thuds
+  // Web Audio API synthesizer with master gain for volume & mute
   let audioCtx = null;
+  let masterGain = null;
+  let isMuted = false;
+  let masterVolume = 0.8;
+
+  function syncAudioGain() {
+    if (masterGain && audioCtx) {
+      masterGain.gain.setValueAtTime(isMuted ? 0 : masterVolume, audioCtx.currentTime);
+    }
+  }
+
   function ensureAudio() {
     if (!audioCtx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) audioCtx = new AudioCtx();
+      if (AudioCtx) {
+        audioCtx = new AudioCtx();
+        masterGain = audioCtx.createGain();
+        masterGain.connect(audioCtx.destination);
+        syncAudioGain();
+      }
     }
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
@@ -784,8 +802,35 @@
     heldKeys.clear();
   });
 
+  if (muteBtn) {
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      muteBtn.setAttribute("aria-pressed", String(isMuted));
+      muteBtn.textContent = isMuted ? "🔇 Muted" : "🔊 Mute";
+      syncAudioGain();
+    });
+  }
+
+  if (volSlider) {
+    volSlider.addEventListener("input", () => {
+      masterVolume = Number(volSlider.value) / 100;
+      syncAudioGain();
+    });
+  }
+
+  if (contrastBtn) {
+    contrastBtn.addEventListener("click", () => {
+      const active = document.body.classList.toggle("high-contrast");
+      contrastBtn.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
+    if (e.key === "Enter" && !overlay.classList.contains("hidden")) {
+      startBtn.click();
+      return;
+    }
     heldKeys.add(e.code);
     if (e.key >= "1" && e.key <= "6") {
       toggleGate(Number(e.key) - 1);

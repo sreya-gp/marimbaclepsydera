@@ -57,7 +57,14 @@
     </div>
 
     <footer id="status-bar">
-      <span id="status-msg">Ready. Press START PERFORMANCE to begin.</span>
+      <span id="status-msg" aria-live="polite">Ready. Press START PERFORMANCE to begin.</span>
+      <div class="a11y-controls">
+        <button id="mute-btn" type="button" class="a11y-btn" aria-pressed="false" aria-label="Toggle mute">🔊 Mute</button>
+        <label class="vol-label" for="vol-slider">Vol
+          <input id="vol-slider" type="range" min="0" max="100" value="80" aria-label="Sound volume" />
+        </label>
+        <button id="contrast-btn" type="button" class="a11y-btn" aria-pressed="false" aria-label="Toggle high contrast mode">High Contrast</button>
+      </div>
     </footer>
   </div>
 

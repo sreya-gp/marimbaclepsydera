@@ -196,4 +196,54 @@ kbd {
   border-top: 1px solid var(--border);
   font-size: 13px;
   color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.a11y-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.a11y-btn {
+  background: #1a2333;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.a11y-btn[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.vol-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+#vol-slider {
+  width: 72px;
+  accent-color: var(--gold);
+}
+
+body.high-contrast {
+  --bg: #000000;
+  --panel: #000000;
+  --border: #ffffff;
+  --text: #ffffff;
+  --muted: #e0e0e0;
+}
+
+body.high-contrast #game-canvas {
+  background: #000000;
 }
