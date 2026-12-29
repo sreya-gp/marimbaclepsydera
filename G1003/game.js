@@ -8,6 +8,7 @@
   const overlay = document.getElementById("overlay");
   const goalEl = document.getElementById("goal-val");
   const scoreEl = document.getElementById("score-val");
+  const comboEl = document.getElementById("combo-val");
   const timeEl = document.getElementById("time-val");
   const tideEl = document.getElementById("tide-val");
   const statusEl = document.getElementById("status-msg");
@@ -246,6 +247,7 @@
     if (state.completed || state.gameOver) return;
     if (goalEl) goalEl.textContent = `${state.goalProgress} / ${state.goalTarget}`;
     scoreEl.textContent = String(state.score);
+    if (comboEl) comboEl.textContent = `x${state.combo}`;
     if (timeEl) timeEl.textContent = `${state.time.toFixed(1)}s`;
     if (state.tideDir > 0) {
       tideEl.textContent = "FLOOD ▲";
