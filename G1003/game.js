@@ -40,18 +40,65 @@
       gain.gain.setValueAtTime(0.22, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     } else {
-      // Pentatonic-inspired pitch mapped to vessel water level (0..1)
+      // Vessel selection: marimba fundamental + soft octave overtone
       const baseFreq = 220 + level * 440;
       osc.type = "sine";
       osc.frequency.setValueAtTime(baseFreq, now);
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      const overtone = audioCtx.createOscillator();
+      const overGain = audioCtx.createGain();
+      overtone.type = "sine";
+      overtone.frequency.setValueAtTime(baseFreq * 2, now);
+      overGain.gain.setValueAtTime(0.05, now);
+      overGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      overtone.connect(overGain);
+      overGain.connect(audioCtx.destination);
+      overtone.start(now);
+      overtone.stop(now + 0.19);
     }
 
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
     osc.stop(now + 0.36);
+  }
+
+  function playIncorrectTiming() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    for (const freq of [130.81, 138.59]) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.75, now + 0.2);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    }
+  }
+
+  function playLevelComplete() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const fanfare = [392.0, 493.88, 587.33, 783.99];
+    fanfare.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
+      gain.gain.setValueAtTime(0.16, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.55);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.56);
+    });
   }
 
   function playResonateChord(count) {
@@ -298,6 +345,7 @@
       if (state.goalProgress >= state.goalTarget) {
         state.completed = true;
         state.running = false;
+        playLevelComplete();
         if (state.level === 1) {
           setStatus(`LEVEL 1 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
           overlay.classList.remove("hidden");
@@ -318,6 +366,7 @@
       }
     } else {
       state.combo = 1;
+      playIncorrectTiming();
       setStatus("No vessels within target ring yet. Adjust gates to match!");
     }
     updateHUD();
