@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1003 — Clepsydra Amphitheatre</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud">
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="score-val" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">COMBO</span>
+        <span id="combo-val" class="hud-value">x1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIDE</span>
+        <span id="tide-val" class="hud-value tide-flood">FLOOD ▲</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SEALS</span>
+        <span id="seals-val" class="hud-value">◆ ◆ ◆</span>
+      </div>
+    </header>
+
+    <div id="canvas-wrap">
+      <canvas id="game-canvas" width="960" height="560"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="badge">G1003 · ACOUSTIC ARCADE</div>
+          <h1>CLEPSYDRA<br />AMPHITHEATRE</h1>
+          <p class="subtitle">
+            Open &amp; close mallet-pitch clepsydra gates as tide currents reverse between
+            <strong>FLOOD</strong> and <strong>EBB</strong>. Match each vessel's water level to its
+            target ring—and time every adjustment <strong>around off-beat acoustic dampeners</strong>.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>1</kbd>–<kbd>4</kbd> or <kbd>Click</kbd> Toggle Gate</div>
+            <div><kbd>SPACE</kbd> Resonate Matched Vessels</div>
+          </div>
+          <button id="start-btn" type="button">START PERFORMANCE</button>
+        </div>
+      </div>
+    </div>
+
+    <footer id="status-bar">
+      <span id="status-msg">Ready. Press START PERFORMANCE to begin.</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
