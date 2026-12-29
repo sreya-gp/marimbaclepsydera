@@ -95,20 +95,29 @@
   };
 
   function createVessels() {
-    // Two-node clepsydra introductory layout
-    const positions = [
-      { x: 320, y: 270 },
-      { x: 640, y: 270 }
+    // Two-node clepsydra introductory layout with explicit position, shape, state, and resetValue
+    const defs = [
+      { x: 320, y: 270, width: 96, height: 180, level: 0.28, target: 0.68 },
+      { x: 640, y: 270, width: 96, height: 180, level: 0.62, target: 0.34 }
     ];
-    return positions.map((pos, idx) => ({
+    return defs.map((def, idx) => ({
       id: idx,
-      x: pos.x,
-      y: pos.y,
-      width: 96,
-      height: 180,
-      level: idx === 0 ? 0.28 : 0.62,
-      target: randomTarget(),
+      position: { x: def.x, y: def.y },
+      shape: { width: def.width, height: def.height },
+      x: def.x,
+      y: def.y,
+      width: def.width,
+      height: def.height,
+      level: def.level,
+      target: def.target,
       gateOpen: false,
+      uiState: "idle", // "idle" | "selected" | "completed"
+      resetValue: {
+        level: def.level,
+        target: def.target,
+        gateOpen: false,
+        uiState: "idle"
+      },
       malletAnim: 0,
       dampenedFlash: 0,
       matched: false
@@ -133,6 +142,12 @@
     state.dampenerActive = false;
     state.showFirstHint = true;
     state.vessels = createVessels();
+    for (const v of state.vessels) {
+      v.level = v.resetValue.level;
+      v.target = v.resetValue.target;
+      v.gateOpen = v.resetValue.gateOpen;
+      v.uiState = v.resetValue.uiState;
+    }
     state.ripples = [];
     state.particles = [];
     updateHUD();
@@ -203,6 +218,7 @@
     }
 
     v.gateOpen = !v.gateOpen;
+    v.uiState = v.gateOpen ? "selected" : "idle";
     state.showFirstHint = false;
     playMalletChime(v.level, false);
     spawnRipple(v.x, v.y, v.gateOpen ? "#3ad1c8" : "#f0b354");
@@ -230,6 +246,7 @@
       if (Math.abs(v.level - v.target) <= 0.075) {
         matchedCount++;
         v.gateOpen = false;
+        v.uiState = "completed";
         v.malletAnim = 1.0;
         v.target = randomTarget();
         spawnParticles(v.x, v.y - v.height * 0.2, "#f0b354", 12);
@@ -434,10 +451,25 @@
       ctx.lineTo(left + v.width + 8, targetY);
       ctx.stroke();
 
-      // Vessel frame
-      ctx.strokeStyle = v.dampenedFlash > 0 ? "#e85d75" : v.gateOpen ? "#3ad1c8" : "#3a4c6b";
-      ctx.lineWidth = 3;
+      // Vessel frame — distinct idle, selected, and completed states
+      if (v.dampenedFlash > 0) {
+        ctx.strokeStyle = "#e85d75";
+      } else if (v.uiState === "completed") {
+        ctx.strokeStyle = "#f0b354";
+      } else if (v.uiState === "selected") {
+        ctx.strokeStyle = "#3ad1c8";
+      } else {
+        ctx.strokeStyle = "#3a4c6b";
+      }
+      ctx.lineWidth = v.uiState === "idle" ? 3 : 4;
       ctx.strokeRect(left, top, v.width, v.height);
+
+      if (v.uiState === "completed") {
+        ctx.fillStyle = "#f0b354";
+        ctx.font = "bold 16px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("✓", v.x, top + 22);
+      }
 
       // Gate valve indicator at bottom
       ctx.fillStyle = v.gateOpen ? "#3ad1c8" : "#273349";
