@@ -404,15 +404,48 @@
   function render() {
     ctx.clearRect(0, 0, W, H);
 
-    // Low-contrast amphitheatre background (separated from usable foreground objects)
     const cx = W / 2;
     const cy = H * 0.85;
+
+    // 1. Subtle overhead stage lighting & radial amphitheatre backdrop
+    const bgGrad = ctx.createRadialGradient(cx, 120, 40, cx, cy, 620);
+    bgGrad.addColorStop(0, "rgba(32, 48, 74, 0.55)");
+    bgGrad.addColorStop(0.55, "rgba(15, 22, 36, 0.85)");
+    bgGrad.addColorStop(1, "rgba(8, 12, 20, 1)");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Layered amphitheatre stone tiers & radial aisle dividers
     for (let i = 4; i >= 1; i--) {
       ctx.beginPath();
       ctx.arc(cx, cy, i * 135, Math.PI, Math.PI * 2);
-      ctx.strokeStyle = "rgba(38, 52, 74, 0.32)";
+      ctx.strokeStyle = i % 2 === 0 ? "rgba(38, 52, 74, 0.36)" : "rgba(28, 40, 58, 0.30)";
       ctx.lineWidth = 22;
       ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, i * 135 + 11, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = "rgba(74, 98, 132, 0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Radial acoustic aisle lines
+    ctx.strokeStyle = "rgba(42, 58, 82, 0.22)";
+    ctx.lineWidth = 2;
+    for (const angle of [Math.PI * 1.18, Math.PI * 1.38, Math.PI * 1.62, Math.PI * 1.82]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * 140, cy + Math.sin(angle) * 140);
+      ctx.lineTo(cx + Math.cos(angle) * 540, cy + Math.sin(angle) * 540);
+      ctx.stroke();
+    }
+
+    // Flanking architectural pillars
+    for (const px of [42, W - 66]) {
+      ctx.fillStyle = "rgba(22, 32, 48, 0.65)";
+      ctx.fillRect(px, 60, 24, H - 120);
+      ctx.fillStyle = "rgba(58, 80, 112, 0.18)";
+      ctx.fillRect(px + 2, 60, 4, H - 120);
     }
 
     // Subtle marimba-bar silhouettes in the upper arch
@@ -423,6 +456,28 @@
       const by = 42;
       ctx.fillStyle = "rgba(34, 46, 66, 0.45)";
       ctx.fillRect(bx, by, bw, bh);
+    }
+
+    // 3. Animated water reflections in the lower tide basin
+    for (let r = 0; r < 5; r++) {
+      const ry = H - 92 + r * 14;
+      const waveOffset = Math.sin(state.time * 1.6 + r * 1.1) * 24;
+      ctx.strokeStyle = state.tideDir > 0 ? "rgba(58, 209, 200, 0.10)" : "rgba(243, 156, 107, 0.10)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 260 + waveOffset, ry);
+      ctx.lineTo(cx + 260 + waveOffset, ry);
+      ctx.stroke();
+    }
+
+    // 4. Atmospheric floating dust motes (low-contrast background)
+    for (let m = 0; m < 14; m++) {
+      const mx = ((m * 73 + state.time * (10 + (m % 3) * 4)) % (W - 80)) + 40;
+      const my = H - 80 - ((m * 47 + state.time * (8 + (m % 4) * 3)) % (H - 140));
+      ctx.fillStyle = "rgba(180, 205, 235, 0.14)";
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.5 + (m % 2), 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Water-drip siphon bridge connecting the clepsydra nodes
