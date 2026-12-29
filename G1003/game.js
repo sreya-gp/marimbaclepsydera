@@ -142,6 +142,20 @@
         { x: 580, y: 235, width: 84, height: 170, level: 0.30, target: 0.76 },
         { x: 775, y: 295, width: 84, height: 170, level: 0.74, target: 0.26 }
       ]
+    },
+    3: {
+      name: "Level 3 — Six-Node Symphony",
+      goalTarget: 6,
+      dampenersEnabled: true,
+      tideSpeed: 0.85,
+      vessels: [
+        { x: 130, y: 315, width: 74, height: 155, level: 0.20, target: 0.74 },
+        { x: 270, y: 255, width: 74, height: 155, level: 0.76, target: 0.26 },
+        { x: 410, y: 220, width: 74, height: 155, level: 0.28, target: 0.78 },
+        { x: 550, y: 220, width: 74, height: 155, level: 0.72, target: 0.24 },
+        { x: 690, y: 255, width: 74, height: 155, level: 0.25, target: 0.70 },
+        { x: 830, y: 315, width: 74, height: 155, level: 0.78, target: 0.30 }
+      ]
     }
   };
 
@@ -356,8 +370,16 @@
             `Score: <strong>${state.score}</strong> in <strong>${state.time.toFixed(1)}s</strong>. Ready for the 4-node High-Pressure Finale with moving off-beat dampeners?`;
           startBtn.textContent = "NEXT: LEVEL 2";
           startBtn.dataset.nextLevel = "2";
+        } else if (state.level === 2) {
+          setStatus(`LEVEL 2 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
+          overlay.classList.remove("hidden");
+          overlay.querySelector("h1").innerHTML = "LEVEL 2<br />COMPLETE";
+          overlay.querySelector(".subtitle").innerHTML =
+            `Score: <strong>${state.score}</strong> in <strong>${state.time.toFixed(1)}s</strong>. Advance to the 6-node Symphony with rapid tide reversals!`;
+          startBtn.textContent = "NEXT: LEVEL 3";
+          startBtn.dataset.nextLevel = "3";
         } else {
-          setStatus(`FINALE COMPLETE! Final Score ${state.score} in ${state.time.toFixed(1)}s.`);
+          setStatus(`SYMPHONY COMPLETE! Final Score ${state.score} in ${state.time.toFixed(1)}s.`);
           overlay.classList.remove("hidden");
           overlay.querySelector("h1").innerHTML = "AMPHITHEATRE<br />MASTERED";
           overlay.querySelector(".subtitle").innerHTML =
@@ -740,7 +762,7 @@
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     heldKeys.add(e.code);
-    if (e.key >= "1" && e.key <= "4") {
+    if (e.key >= "1" && e.key <= "6") {
       toggleGate(Number(e.key) - 1);
     } else if (e.code === "Space") {
       e.preventDefault();
