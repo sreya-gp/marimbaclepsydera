@@ -72,8 +72,34 @@
     }
   }
 
+  const LEVELS = {
+    1: {
+      name: "Level 1 — Introductory Siphons",
+      goalTarget: 2,
+      dampenersEnabled: false,
+      tideSpeed: 0.45,
+      vessels: [
+        { x: 320, y: 270, width: 96, height: 180, level: 0.28, target: 0.68 },
+        { x: 640, y: 270, width: 96, height: 180, level: 0.62, target: 0.34 }
+      ]
+    },
+    2: {
+      name: "Level 2 — High-Pressure Finale",
+      goalTarget: 4,
+      dampenersEnabled: true,
+      tideSpeed: 0.65,
+      vessels: [
+        { x: 185, y: 295, width: 84, height: 170, level: 0.22, target: 0.72 },
+        { x: 380, y: 235, width: 84, height: 170, level: 0.70, target: 0.28 },
+        { x: 580, y: 235, width: 84, height: 170, level: 0.30, target: 0.76 },
+        { x: 775, y: 295, width: 84, height: 170, level: 0.74, target: 0.26 }
+      ]
+    }
+  };
+
   // Game state
   const state = {
+    level: 1,
     running: false,
     gameOver: false,
     completed: false,
@@ -88,7 +114,8 @@
     beatTimer: 0,
     beatInterval: 0.65, // seconds per beat
     beatIndex: 0,
-    dampenerActive: false, // Later hazards (off-beat dampeners) kept inactive in intro
+    dampenerActive: false,
+    dampenerSweepX: 0,
     showFirstHint: true,
     vessels: [],
     ripples: [],
@@ -97,13 +124,9 @@
     rafId: null
   };
 
-  function createVessels() {
-    // Two-node clepsydra introductory layout with explicit position, shape, state, and resetValue
-    const defs = [
-      { x: 320, y: 270, width: 96, height: 180, level: 0.28, target: 0.68 },
-      { x: 640, y: 270, width: 96, height: 180, level: 0.62, target: 0.34 }
-    ];
-    return defs.map((def, idx) => ({
+  function createVessels(levelNum = state.level) {
+    const cfg = LEVELS[levelNum] || LEVELS[1];
+    return cfg.vessels.map((def, idx) => ({
       id: idx,
       position: { x: def.x, y: def.y },
       shape: { width: def.width, height: def.height },
@@ -131,10 +154,13 @@
     return 0.2 + Math.random() * 0.65;
   }
 
-  function resetGame() {
+  function resetGame(levelNum = 1) {
+    const cfg = LEVELS[levelNum] || LEVELS[1];
+    state.level = levelNum;
     state.running = true;
     state.gameOver = false;
     state.completed = false;
+    state.goalTarget = cfg.goalTarget;
     state.goalProgress = 0;
     state.score = 0;
     state.combo = 1;
@@ -145,8 +171,10 @@
     state.beatTimer = 0;
     state.beatIndex = 0;
     state.dampenerActive = false;
-    state.showFirstHint = true;
-    state.vessels = createVessels();
+    state.dampenerSweepX = 0;
+    state.showFirstHint = levelNum === 1;
+    heldKeys.clear();
+    state.vessels = createVessels(levelNum);
     for (const v of state.vessels) {
       v.level = v.resetValue.level;
       v.target = v.resetValue.target;
@@ -156,7 +184,11 @@
     state.ripples = [];
     state.particles = [];
     updateHUD();
-    setStatus("Tide is FLOODING. Open gates on-beat to match target rings!");
+    setStatus(
+      levelNum === 1
+        ? "Level 1: Tide is FLOODING. Open gates to match target rings!"
+        : "Level 2 Finale: Avoid moving off-beat dampeners while matching all 4 vessels!"
+    );
   }
 
   function setStatus(msg) {
@@ -266,7 +298,23 @@
       if (state.goalProgress >= state.goalTarget) {
         state.completed = true;
         state.running = false;
-        setStatus(`LEVEL 1 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
+        if (state.level === 1) {
+          setStatus(`LEVEL 1 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
+          overlay.classList.remove("hidden");
+          overlay.querySelector("h1").innerHTML = "LEVEL 1<br />COMPLETE";
+          overlay.querySelector(".subtitle").innerHTML =
+            `Score: <strong>${state.score}</strong> in <strong>${state.time.toFixed(1)}s</strong>. Ready for the 4-node High-Pressure Finale with moving off-beat dampeners?`;
+          startBtn.textContent = "NEXT: LEVEL 2";
+          startBtn.dataset.nextLevel = "2";
+        } else {
+          setStatus(`FINALE COMPLETE! Final Score ${state.score} in ${state.time.toFixed(1)}s.`);
+          overlay.classList.remove("hidden");
+          overlay.querySelector("h1").innerHTML = "AMPHITHEATRE<br />MASTERED";
+          overlay.querySelector(".subtitle").innerHTML =
+            `Final Score: <strong>${state.score}</strong> in <strong>${state.time.toFixed(1)}s</strong>.`;
+          startBtn.textContent = "PLAY AGAIN";
+          startBtn.dataset.nextLevel = "1";
+        }
       }
     } else {
       state.combo = 1;
@@ -293,7 +341,8 @@
     if (timeEl) timeEl.textContent = `${state.time.toFixed(1)}s`;
 
     // Tide oscillation between FLOOD (+1) and EBB (-1)
-    state.tidePhase += dt * 0.45;
+    const cfg = LEVELS[state.level] || LEVELS[1];
+    state.tidePhase += dt * cfg.tideSpeed;
     const prevDir = state.tideDir;
     state.tideDir = Math.sin(state.tidePhase) >= 0 ? 1 : -1;
     if (state.tideDir !== prevDir) {
@@ -305,13 +354,22 @@
       );
     }
 
-    // Beat timer (off-beat dampeners remain inactive in this introductory layout)
+    // Beat timer & moving off-beat acoustic dampeners (active in Level 2)
     state.beatTimer += dt;
     if (state.beatTimer >= state.beatInterval) {
       state.beatTimer -= state.beatInterval;
       state.beatIndex = (state.beatIndex + 1) % 4;
     }
-    state.dampenerActive = false;
+    if (cfg.dampenersEnabled) {
+      const beatProgress = state.beatTimer / state.beatInterval;
+      state.dampenerActive =
+        (state.beatIndex === 1 || state.beatIndex === 3) &&
+        beatProgress >= 0.35 &&
+        beatProgress <= 0.85;
+      state.dampenerSweepX = ((state.time * 260) % (W + 120)) - 60;
+    } else {
+      state.dampenerActive = false;
+    }
 
     // Update vessels
     const flowRate = 0.24;
@@ -367,13 +425,26 @@
       ctx.fillRect(bx, by, bw, bh);
     }
 
-    // Water-drip siphon bridge connecting the two clepsydra nodes
+    // Water-drip siphon bridge connecting the clepsydra nodes
     ctx.strokeStyle = "rgba(58, 209, 200, 0.28)";
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(320, 145);
-    ctx.lineTo(640, 145);
+    if (state.vessels.length >= 2) {
+      ctx.moveTo(state.vessels[0].x, 145);
+      ctx.lineTo(state.vessels[state.vessels.length - 1].x, 145);
+    }
     ctx.stroke();
+
+    // Moving off-beat acoustic dampener sweep in Level 2
+    if ((LEVELS[state.level] || LEVELS[1]).dampenersEnabled && state.dampenerActive) {
+      ctx.save();
+      ctx.fillStyle = "rgba(232, 93, 117, 0.16)";
+      ctx.fillRect(state.dampenerSweepX - 45, 0, 90, H);
+      ctx.strokeStyle = "rgba(232, 93, 117, 0.75)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(state.dampenerSweepX - 45, 6, 90, H - 12);
+      ctx.restore();
+    }
 
     // Dampener acoustic pulse ring
     if (state.dampenerActive) {
@@ -548,7 +619,9 @@
   startBtn.addEventListener("click", () => {
     ensureAudio();
     overlay.classList.add("hidden");
-    resetGame();
+    const nextLvl = Number(startBtn.dataset.nextLevel || "1");
+    startBtn.dataset.nextLevel = "1";
+    resetGame(nextLvl);
   });
 
   // Held-input tracking (cleared on window blur)
@@ -561,7 +634,7 @@
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     heldKeys.add(e.code);
-    if (e.key === "1" || e.key === "2") {
+    if (e.key >= "1" && e.key <= "4") {
       toggleGate(Number(e.key) - 1);
     } else if (e.code === "Space") {
       e.preventDefault();
