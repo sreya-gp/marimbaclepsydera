@@ -6,6 +6,7 @@
 
   const startBtn = document.getElementById("start-btn");
   const overlay = document.getElementById("overlay");
+  const lvlEl = document.getElementById("lvl-val");
   const goalEl = document.getElementById("goal-val");
   const scoreEl = document.getElementById("score-val");
   const comboEl = document.getElementById("combo-val");
@@ -261,6 +262,7 @@
 
   function updateHUD() {
     if (state.completed || state.gameOver) return;
+    if (lvlEl) lvlEl.textContent = `${state.level} / 3`;
     if (goalEl) goalEl.textContent = `${state.goalProgress} / ${state.goalTarget}`;
     scoreEl.textContent = String(state.score);
     if (comboEl) comboEl.textContent = `x${state.combo}`;
@@ -356,6 +358,10 @@
       const gained = matchedCount * 100 * state.combo;
       state.score += gained;
       state.combo = Math.min(8, state.combo + matchedCount);
+      if (scoreEl) {
+        scoreEl.classList.add("hud-pop");
+        setTimeout(() => scoreEl.classList.remove("hud-pop"), 150);
+      }
       state.goalProgress = Math.min(state.goalTarget, state.goalProgress + matchedCount);
       playResonateChord(matchedCount);
       setStatus(`RESONANCE! +${gained} pts (${matchedCount} vessel${matchedCount > 1 ? "s" : ""} matched).`);

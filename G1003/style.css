@@ -74,6 +74,11 @@ body {
   color: #f39c6b;
 }
 
+.hud-pop {
+  transform: scale(1.16);
+  transition: transform 0.14s ease-out;
+}
+
 #canvas-wrap {
   position: relative;
   width: 100%;
