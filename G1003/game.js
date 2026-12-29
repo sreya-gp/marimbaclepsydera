@@ -442,7 +442,7 @@
       ctx.fillStyle = v.matched ? "rgba(240, 179, 84, 0.72)" : "rgba(58, 209, 200, 0.65)";
       ctx.fillRect(left + 3, fillY, v.width - 6, fillH);
 
-      // Target level band
+      // Target level band & fill line label
       const targetY = top + v.height * (1 - v.target);
       ctx.strokeStyle = v.matched ? "#ffe08a" : "#f0b354";
       ctx.lineWidth = 3;
@@ -450,6 +450,11 @@
       ctx.moveTo(left - 8, targetY);
       ctx.lineTo(left + v.width + 8, targetY);
       ctx.stroke();
+
+      ctx.fillStyle = "#c5d1e3";
+      ctx.font = "11px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${Math.round(v.level * 100)}%`, left + 6, top + v.height - 8);
 
       // Vessel frame — distinct idle, selected, and completed states
       if (v.dampenedFlash > 0) {
@@ -536,13 +541,26 @@
     resetGame();
   });
 
+  // Held-input tracking (cleared on window blur)
+  const heldKeys = new Set();
+
+  window.addEventListener("blur", () => {
+    heldKeys.clear();
+  });
+
   window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    heldKeys.add(e.code);
     if (e.key === "1" || e.key === "2") {
       toggleGate(Number(e.key) - 1);
     } else if (e.code === "Space") {
       e.preventDefault();
       resonateMatched();
     }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    heldKeys.delete(e.code);
   });
 
   function mapPointerToCanvas(clientX, clientY) {
