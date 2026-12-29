@@ -487,13 +487,19 @@
     }
   });
 
-  canvas.addEventListener("click", (e) => {
-    if (!state.running || state.gameOver) return;
+  function mapPointerToCanvas(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = W / rect.width;
     const scaleY = H / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  canvas.addEventListener("click", (e) => {
+    if (!state.running || state.gameOver) return;
+    const { x: mx, y: my } = mapPointerToCanvas(e.clientX, e.clientY);
 
     for (const v of state.vessels) {
       if (
