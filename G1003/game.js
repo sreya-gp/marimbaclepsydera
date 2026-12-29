@@ -85,7 +85,8 @@
     beatTimer: 0,
     beatInterval: 0.65, // seconds per beat
     beatIndex: 0,
-    dampenerActive: false,
+    dampenerActive: false, // Later hazards (off-beat dampeners) kept inactive in intro
+    showFirstHint: true,
     vessels: [],
     ripples: [],
     particles: [],
@@ -94,19 +95,18 @@
   };
 
   function createVessels() {
+    // Two-node clepsydra introductory layout
     const positions = [
-      { x: 185, y: 295 },
-      { x: 380, y: 240 },
-      { x: 580, y: 240 },
-      { x: 775, y: 295 }
+      { x: 320, y: 270 },
+      { x: 640, y: 270 }
     ];
     return positions.map((pos, idx) => ({
       id: idx,
       x: pos.x,
       y: pos.y,
-      width: 84,
-      height: 170,
-      level: 0.25 + idx * 0.15,
+      width: 96,
+      height: 180,
+      level: idx === 0 ? 0.28 : 0.62,
       target: randomTarget(),
       gateOpen: false,
       malletAnim: 0,
@@ -131,6 +131,7 @@
     state.beatTimer = 0;
     state.beatIndex = 0;
     state.dampenerActive = false;
+    state.showFirstHint = true;
     state.vessels = createVessels();
     state.ripples = [];
     state.particles = [];
@@ -202,6 +203,7 @@
     }
 
     v.gateOpen = !v.gateOpen;
+    state.showFirstHint = false;
     playMalletChime(v.level, false);
     spawnRipple(v.x, v.y, v.gateOpen ? "#3ad1c8" : "#f0b354");
     setStatus(
@@ -276,18 +278,13 @@
       );
     }
 
-    // Beat & off-beat acoustic dampener timing
+    // Beat timer (off-beat dampeners remain inactive in this introductory layout)
     state.beatTimer += dt;
     if (state.beatTimer >= state.beatInterval) {
       state.beatTimer -= state.beatInterval;
       state.beatIndex = (state.beatIndex + 1) % 4;
     }
-    // Off-beat window: second half of beat 1 and beat 3
-    const beatProgress = state.beatTimer / state.beatInterval;
-    state.dampenerActive =
-      (state.beatIndex === 1 || state.beatIndex === 3) &&
-      beatProgress >= 0.35 &&
-      beatProgress <= 0.85;
+    state.dampenerActive = false;
 
     // Update vessels
     const flowRate = 0.24;
@@ -322,16 +319,34 @@
   function render() {
     ctx.clearRect(0, 0, W, H);
 
-    // Amphitheatre background tiers
+    // Low-contrast amphitheatre background (separated from usable foreground objects)
     const cx = W / 2;
-    const cy = H * 0.82;
+    const cy = H * 0.85;
     for (let i = 4; i >= 1; i--) {
       ctx.beginPath();
       ctx.arc(cx, cy, i * 135, Math.PI, Math.PI * 2);
-      ctx.strokeStyle = i % 2 === 0 ? "rgba(58, 209, 200, 0.09)" : "rgba(240, 179, 84, 0.09)";
+      ctx.strokeStyle = "rgba(38, 52, 74, 0.32)";
       ctx.lineWidth = 22;
       ctx.stroke();
     }
+
+    // Subtle marimba-bar silhouettes in the upper arch
+    for (let b = 0; b < 7; b++) {
+      const bw = 28;
+      const bh = 46 - b * 4;
+      const bx = cx - 126 + b * 38;
+      const by = 42;
+      ctx.fillStyle = "rgba(34, 46, 66, 0.45)";
+      ctx.fillRect(bx, by, bw, bh);
+    }
+
+    // Water-drip siphon bridge connecting the two clepsydra nodes
+    ctx.strokeStyle = "rgba(58, 209, 200, 0.28)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(320, 145);
+    ctx.lineTo(640, 145);
+    ctx.stroke();
 
     // Dampener acoustic pulse ring
     if (state.dampenerActive) {
@@ -448,6 +463,17 @@
       ctx.fillText(`[${v.id + 1}]`, v.x, top - 14);
     }
 
+    // First-interaction hint (removed after first successful gate toggle)
+    if (state.running && state.showFirstHint && state.vessels.length > 0) {
+      const first = state.vessels[0];
+      ctx.save();
+      ctx.fillStyle = "rgba(240, 179, 84, 0.95)";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Click or press [1] to open gate", first.x, first.y - first.height / 2 - 36);
+      ctx.restore();
+    }
+
     // Particles
     for (const p of state.particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -479,7 +505,7 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key >= "1" && e.key <= "4") {
+    if (e.key === "1" || e.key === "2") {
       toggleGate(Number(e.key) - 1);
     } else if (e.code === "Space") {
       e.preventDefault();
