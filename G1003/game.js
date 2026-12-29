@@ -207,6 +207,8 @@
         uiState: "idle"
       },
       malletAnim: 0,
+      gateAnim: 0,
+      selectScale: 1,
       dampenedFlash: 0,
       matched: false
     }));
@@ -362,6 +364,10 @@
         state.completed = true;
         state.running = false;
         playLevelComplete();
+        for (const vessel of state.vessels) {
+          spawnParticles(vessel.x, vessel.y - 30, "#f0b354", 16);
+          spawnRipple(vessel.x, vessel.y, "#3ad1c8");
+        }
         if (state.level === 1) {
           setStatus(`LEVEL 1 COMPLETE! Score ${state.score} in ${state.time.toFixed(1)}s.`);
           overlay.classList.remove("hidden");
@@ -408,6 +414,21 @@
   }
 
   function update(dt) {
+    // Always animate ripples and particles (including victory sequence)
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const r = state.ripples[i];
+      r.r += dt * 160;
+      r.alpha -= dt * 1.4;
+      if (r.alpha <= 0) state.ripples.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
     if (!state.running || state.gameOver || state.completed) return;
 
     state.time += dt;
@@ -450,27 +471,23 @@
       if (v.gateOpen) {
         v.level += state.tideDir * flowRate * dt;
         v.level = Math.max(0.02, Math.min(0.98, v.level));
+        if (Math.random() < dt * 10) {
+          state.particles.push({
+            x: v.x + (Math.random() - 0.5) * 20,
+            y: v.y + v.height / 2 + 4,
+            vx: (Math.random() - 0.5) * 18,
+            vy: state.tideDir > 0 ? -35 - Math.random() * 25 : 25 + Math.random() * 25,
+            life: 0.35,
+            maxLife: 0.35,
+            color: state.tideDir > 0 ? "#3ad1c8" : "#f39c6b"
+          });
+        }
       }
+      v.gateAnim += ((v.gateOpen ? 1 : 0) - v.gateAnim) * Math.min(1, dt * 10);
+      v.selectScale += ((v.uiState === "selected" ? 1.04 : 1) - v.selectScale) * Math.min(1, dt * 10);
       v.matched = Math.abs(v.level - v.target) <= 0.075;
       if (v.malletAnim > 0) v.malletAnim = Math.max(0, v.malletAnim - dt * 4.5);
       if (v.dampenedFlash > 0) v.dampenedFlash = Math.max(0, v.dampenedFlash - dt * 2.5);
-    }
-
-    // Update ripples
-    for (let i = state.ripples.length - 1; i >= 0; i--) {
-      const r = state.ripples[i];
-      r.r += dt * 160;
-      r.alpha -= dt * 1.4;
-      if (r.alpha <= 0) state.ripples.splice(i, 1);
-    }
-
-    // Update particles
-    for (let i = state.particles.length - 1; i >= 0; i--) {
-      const p = state.particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) state.particles.splice(i, 1);
     }
   }
 
@@ -685,9 +702,11 @@
         ctx.fillText("✓", v.x, top + 22);
       }
 
-      // Gate valve indicator at bottom
+      // Gate valve indicator at bottom (smoothly slides open with gateAnim)
+      const slide = v.gateAnim * 10;
       ctx.fillStyle = v.gateOpen ? "#3ad1c8" : "#273349";
-      ctx.fillRect(v.x - 18, top + v.height + 6, 36, 10);
+      ctx.fillRect(v.x - 18 - slide, top + v.height + 6, 18, 10);
+      ctx.fillRect(v.x + slide, top + v.height + 6, 18, 10);
 
       // Mallet striker
       const malletAngle = -0.35 + v.malletAnim * 0.45;
